@@ -19,14 +19,7 @@ public partial class CherryPick : ResoniteMod
         Config?.Save(true);
         harmony.PatchAll();
 
-        // Scan for workers only after FrooxEngine is fully initialized
-        Engine.Current.RunPostInit(() =>
-        {
-            Task.Run(() =>
-            {
-                // This is mostly just cosmetic so that the static constructor runs.
-                CherryPicker.SetReady();
-            });
-        });
+        // The component library is not thread safe, so scan it during a world update.
+        Engine.Current.RunPostInit(() => Userspace.UserspaceWorld?.RunSynchronously(() => CherryPicker.TryScanWorkers()));
     }
 }

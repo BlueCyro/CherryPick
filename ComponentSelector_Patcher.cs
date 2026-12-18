@@ -16,7 +16,7 @@ public static class ComponentSelector_Patcher
     [HarmonyPrefix]
     public static bool SetupUI_Prefix(ComponentSelector __instance, LocaleString title, float2 size)
     {
-        if (!CherryPick.Config!.GetValue(CherryPick.Enabled))
+        if (!CherryPick.Config!.GetValue(CherryPick.Enabled) || !CherryPicker.TryScanWorkers())
             return true;
 
         // Yeah.

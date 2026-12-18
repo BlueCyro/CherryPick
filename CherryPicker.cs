@@ -13,15 +13,33 @@ public class CherryPicker
         set => _owner._rootPath.Value = value;
     }
 
-    public static bool IsReady { get; private set; }
-    public static WorkerDetails[] Workers => _allWorkers;
+    public static WorkerDetails[] Workers => _allWorkers ?? [];
 
 
     private const string PROTOFLUX_PREFIX = "/ProtoFlux/Runtimes/";
-    private static readonly WorkerDetails[] _allWorkers = [];
+    private static WorkerDetails[]? _allWorkers;
 
 
-    static CherryPicker()
+    // Only call this during a world update: the component library is not thread safe.
+    public static bool TryScanWorkers()
+    {
+        if (_allWorkers is not null)
+            return true;
+
+        try
+        {
+            _allWorkers = ScanWorkers();
+            return true;
+        }
+        catch (Exception scanFailure)
+        {
+            CherryPick.Error($"Scanning the component library failed, this selector opens without search: {scanFailure}");
+            return false;
+        }
+    }
+
+
+    static WorkerDetails[] ScanWorkers()
     {
         static IEnumerable<CategoryNode<Type>> flatten(IEnumerable<CategoryNode<Type>> categories) =>
             categories
@@ -41,10 +59,8 @@ public class CherryPicker
                 if (element.IsDataModelType() && element.AssemblyQualifiedName is { } qualifiedName)
                     details.Add(new WorkerDetails(element, category.GetPath()));
 
-        _allWorkers = [.. details];
+        return [.. details];
     }
-
-    public static void SetReady() => IsReady = true;
 
 
 
